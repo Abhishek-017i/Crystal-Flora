@@ -6,10 +6,11 @@ export function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  // Protected customer paths
+  // Protected customer and admin paths
   const isProtected =
     pathname.startsWith('/checkout') ||
-    pathname.startsWith('/orders')
+    pathname.startsWith('/orders') ||
+    pathname.startsWith('/admin')
 
   if (isProtected && !token) {
     const loginUrl = new URL('/login', request.url)
@@ -21,5 +22,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/checkout', '/orders/:path*'],
+  matcher: ['/checkout', '/orders/:path*', '/admin', '/admin/:path*'],
 }
