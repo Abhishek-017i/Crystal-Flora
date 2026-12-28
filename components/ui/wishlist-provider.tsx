@@ -9,6 +9,7 @@ export function WishlistProvider() {
   useEffect(() => {
     const token = localStorage.getItem('token')
     if (!token) return
+    // Sync wishlist for authenticated user; stale tokens return 401 until cleared
     fetch('/api/wishlist', {
       headers: { authorization: `Bearer ${token}` }
     })
