@@ -199,7 +199,8 @@ export function ProductDetail() {
           <button
             type="button"
             onClick={() => {
-              const phone = process.env.NEXT_PUBLIC_CLIENT_WHATSAPP || ''
+              const raw = (process.env.NEXT_PUBLIC_CLIENT_WHATSAPP || '').replace(/\D/g, '')
+              const phone = raw.length === 10 ? `91${raw}` : raw
               const message = `Hi! I want to place a custom order for: ${product.name}`
               window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank')
             }}
