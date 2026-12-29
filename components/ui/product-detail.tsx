@@ -195,17 +195,20 @@ export function ProductDetail() {
         >
           Buy Now
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            const message = `Hi! I want to place a custom order for: ${product.name}`
-            window.open(`https://wa.me/8109142426?text=${encodeURIComponent(message)}`, '_blank')
-          }}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-whatsapp py-3.5 font-semibold text-white shadow-sm transition-colors hover:opacity-90"
-        >
-          <MessageCircle size={18} />
-          Custom Order via WhatsApp
-        </button>
+        {process.env.NEXT_PUBLIC_CLIENT_WHATSAPP && (
+          <button
+            type="button"
+            onClick={() => {
+              const phone = process.env.NEXT_PUBLIC_CLIENT_WHATSAPP || ''
+              const message = `Hi! I want to place a custom order for: ${product.name}`
+              window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank')
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-whatsapp py-3.5 font-semibold text-white shadow-sm transition-colors hover:opacity-90"
+          >
+            <MessageCircle size={18} />
+            Custom Order via WhatsApp
+          </button>
+        )}
       </section>
 
       {/* Delivery info */}
