@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getUser } from '@/lib/auth'
+import { calculateSpeedPostRate } from '@/lib/speedpost'
 
 interface CartInputItem {
   productId: string
@@ -18,11 +19,13 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { items, addressLine, city, pincode } = body as {
+    const { items, addressLine, city, pincode, transactionId, paymentScreenshot } = body as {
       items?: CartInputItem[]
       addressLine?: string
       city?: string
       pincode?: string
+      transactionId?: string
+      paymentScreenshot?: string
     }
 
     if (!items || !Array.isArray(items) || items.length === 0) {
@@ -35,6 +38,21 @@ export async function POST(request: Request) {
     if (!addressLine || !city || !pincode) {
       return NextResponse.json(
         { error: 'Shipping address (addressLine, city, pincode) is required' },
+        { status: 400 }
+      )
+    }
+
+    const cleanUtr = (transactionId || '').trim()
+    if (!cleanUtr || cleanUtr.length < 6) {
+      return NextResponse.json(
+        { error: 'Please enter a valid UPI Transaction ID / UTR' },
+        { status: 400 }
+      )
+    }
+
+    if (!paymentScreenshot || !paymentScreenshot.startsWith('https://')) {
+      return NextResponse.json(
+        { error: 'Please upload your payment screenshot' },
         { status: 400 }
       )
     }
@@ -62,9 +80,9 @@ export async function POST(request: Request) {
 
             // 2. Acquire row locks in deterministic order
             const locked = await tx.$queryRaw<
-              { id: string; stock: number; price: number; discountedPrice: number | null }[]
+              { id: string; stock: number; price: number; discountedPrice: number | null; weightGrams: number }[]
             >`
-              SELECT id, stock, price, "discountedPrice"
+              SELECT id, stock, price, "discountedPrice", "weightGrams"
               FROM "Product"
               WHERE id = ANY(${productIds}::text[])
               ORDER BY id
@@ -78,22 +96,36 @@ export async function POST(request: Request) {
               if (p.stock < item.quantity) throw new Error(`OUT_OF_STOCK:${item.productId}`)
             }
 
-            // 4. Recompute total from LOCKED prices (never trust client)
-            const totalAmount = items.reduce((sum, i) => {
+            // 4. Recompute subtotal & Speed Post shipping from LOCKED rows (never trust client)
+            const subtotal = items.reduce((sum, i) => {
               const p = locked.find((l) => l.id === i.productId)!
               const unit = p.discountedPrice ?? p.price
               return sum + unit * i.quantity
             }, 0)
+
+            const totalWeightGrams = items.reduce((sum, i) => {
+              const p = locked.find((l) => l.id === i.productId)!
+              return sum + (p.weightGrams || 200) * i.quantity
+            }, 0)
+
+            const shipping = calculateSpeedPostRate(totalWeightGrams, pincode)
+            const totalAmount = subtotal + shipping.shippingCost
 
             // 5. Create Order + OrderItems
             const newOrder = await tx.order.create({
               data: {
                 userId: decoded.id,
                 totalAmount,
+                shippingCost: shipping.shippingCost,
+                totalWeightGrams: shipping.totalWeightGrams,
                 addressLine,
                 city,
                 pincode,
                 status: 'pending',
+                paymentMethod: 'upi_manual',
+                paymentStatus: 'submitted',
+                transactionId: cleanUtr,
+                paymentScreenshot,
                 items: {
                   create: items.map((i) => {
                     const p = locked.find((l) => l.id === i.productId)!
@@ -170,6 +202,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json(order, { status: 201 })
   } catch (error: any) {
+    if (error?.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'DUPLICATE_UTR', message: 'This UPI Transaction ID has already been used for another order.' },
+        { status: 409 }
+      )
+    }
+
     if (error?.message?.startsWith('OUT_OF_STOCK')) {
       return NextResponse.json(
         { error: 'OUT_OF_STOCK', message: 'Item is out of stock' },

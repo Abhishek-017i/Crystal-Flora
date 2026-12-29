@@ -76,16 +76,27 @@ model ProductImage {
 }
 
 model Order {
-  id          String      @id @default(cuid())
-  userId      String
-  user        User        @relation(fields: [userId], references: [id])
-  totalAmount Float
-  status      String      @default("pending")
-  addressLine String
-  city        String
-  pincode     String
-  createdAt   DateTime    @default(now())
-  items       OrderItem[]
+  id                     String      @id @default(cuid())
+  userId                 String
+  user                   User        @relation(fields: [userId], references: [id])
+  totalAmount            Float
+  shippingCost           Float       @default(0)
+  totalWeightGrams       Int         @default(0)
+  lengthCm               Float?
+  breadthCm              Float?
+  heightCm               Float?
+  status                 String      @default("pending")
+  paymentMethod          String      @default("upi_manual")
+  paymentStatus          String      @default("pending")
+  transactionId          String?     @unique
+  paymentScreenshot      String?
+  paymentRejectionReason String?
+  verifiedAt             DateTime?
+  addressLine            String
+  city                   String
+  pincode                String
+  createdAt              DateTime    @default(now())
+  items                  OrderItem[]
 
   @@index([userId])
 }

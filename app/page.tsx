@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { Navbar } from "@/components/ui/navbar"
 import { HeroCarousel } from "@/components/ui/hero-carousel"
-import { CategoryGrid } from "@/components/ui/category-grid"
+import { PriceFilterGrid } from "@/components/ui/price-filter-grid"
 import { ProductRow } from "@/components/ui/product-row"
 import { BottomNav } from "@/components/ui/bottom-nav"
 import { WhatsAppButton } from "@/components/ui/whatsapp-button"
@@ -75,7 +75,7 @@ export default function HomePage() {
           </p>
         </div>
 
-        <CategoryGrid />
+        <PriceFilterGrid />
 
         <div className="space-y-2 bg-muted/30">
           {categories.map(category => {

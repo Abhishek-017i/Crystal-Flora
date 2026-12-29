@@ -19,7 +19,12 @@ interface Order {
   id: string
   userId: string
   totalAmount: number
+  shippingCost?: number
   status: string
+  paymentStatus?: string
+  transactionId?: string | null
+  paymentScreenshot?: string | null
+  paymentRejectionReason?: string | null
   addressLine: string
   city: string
   pincode: string
@@ -108,15 +113,62 @@ export default function AdminOrdersPage() {
     }
   }
 
+  const handleVerifyPayment = async (orderId: string, action: 'approve' | 'reject') => {
+    let reason = ''
+    if (action === 'reject') {
+      const input = window.prompt('Optional rejection reason for customer:', 'Payment could not be verified')
+      if (input === null) return
+      reason = input
+    }
+    setUpdatingOrderId(orderId)
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+      const res = await fetch('/api/admin/orders/verify-payment', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ orderId, action, reason }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || 'Failed to verify payment')
+      }
+      const updated = await res.json()
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                paymentStatus: updated.paymentStatus,
+                status: updated.status,
+                paymentRejectionReason: updated.paymentRejectionReason,
+              }
+            : o
+        )
+      )
+      showToast(action === 'approve' ? 'Payment approved & order marked Paid' : 'Payment rejected')
+    } catch (err: any) {
+      showToast(err?.message || 'Verification failed')
+    } finally {
+      setUpdatingOrderId(null)
+    }
+  }
+
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
       order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.user?.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.transactionId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.items?.some((i) => i.product?.name?.toLowerCase().includes(searchTerm.toLowerCase()))
 
     const matchesStatus =
-      selectedStatus === 'all' || order.status.toLowerCase() === selectedStatus.toLowerCase()
+      selectedStatus === 'all' ||
+      (selectedStatus === 'pending_verification'
+        ? order.paymentStatus === 'submitted'
+        : order.status.toLowerCase() === selectedStatus.toLowerCase())
 
     return matchesSearch && matchesStatus
   })
@@ -171,6 +223,9 @@ export default function AdminOrdersPage() {
             className="px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="all">All Statuses ({orders.length})</option>
+            <option value="pending_verification">
+              Pending Verification ({orders.filter((o) => o.paymentStatus === 'submitted').length})
+            </option>
             {ORDER_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {st.charAt(0).toUpperCase() + st.slice(1)} (
@@ -202,6 +257,7 @@ export default function AdminOrdersPage() {
                   <th className="px-6 py-4">Customer</th>
                   <th className="px-6 py-4">Items</th>
                   <th className="px-6 py-4">Total</th>
+                  <th className="px-6 py-4">UPI Proof</th>
                   <th className="px-6 py-4">Status</th>
                   <th className="px-6 py-4">Update Status</th>
                   <th className="px-6 py-4">Date</th>
@@ -210,7 +266,7 @@ export default function AdminOrdersPage() {
               <tbody className="divide-y divide-border">
                 {filteredOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
                       No orders found matching your criteria.
                     </td>
                   </tr>
@@ -242,6 +298,58 @@ export default function AdminOrdersPage() {
                       </td>
                       <td className="px-6 py-4 font-semibold text-foreground">
                         ₹{Number(order.totalAmount).toLocaleString('en-IN')}
+                        {typeof order.shippingCost === 'number' && order.shippingCost > 0 && (
+                          <div className="text-[11px] font-normal text-muted-foreground">
+                            incl. ₹{order.shippingCost} Speed Post
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-xs">
+                        {order.transactionId ? (
+                          <div className="space-y-1.5">
+                            <div className="font-mono text-[11px] text-foreground">
+                              UTR: {order.transactionId}
+                            </div>
+                            {order.paymentScreenshot && (
+                              <a
+                                href={order.paymentScreenshot}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-block text-primary underline text-[11px]"
+                              >
+                                View Screenshot
+                              </a>
+                            )}
+                            {order.paymentStatus === 'submitted' && (
+                              <div className="flex items-center gap-1.5 pt-1">
+                                <button
+                                  type="button"
+                                  disabled={updatingOrderId === order.id}
+                                  onClick={() => handleVerifyPayment(order.id, 'approve')}
+                                  className="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={updatingOrderId === order.id}
+                                  onClick={() => handleVerifyPayment(order.id, 'reject')}
+                                  className="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-semibold hover:bg-rose-700 disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            )}
+                            {order.paymentStatus === 'verified' && (
+                              <div className="text-[10px] font-semibold text-emerald-700">Verified</div>
+                            )}
+                            {order.paymentStatus === 'rejected' && (
+                              <div className="text-[10px] font-semibold text-rose-600">Rejected</div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <StatusBadge status={order.status} />

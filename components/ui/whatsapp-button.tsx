@@ -3,7 +3,8 @@
 import { MessageCircle } from "lucide-react"
 
 export function WhatsAppButton() {
-  const phoneNumber = "919876543210"
+  const phoneNumber = process.env.NEXT_PUBLIC_CLIENT_WHATSAPP || ""
+  if (!phoneNumber) return null
   const message = encodeURIComponent("Hi! I'm interested in your handmade products at Crystal Flora.")
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`
 

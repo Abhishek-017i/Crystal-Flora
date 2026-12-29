@@ -6,6 +6,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const search = searchParams.get('search')
     const category = searchParams.get('category')
+    const maxPriceParam = searchParams.get('maxPrice')
+    const maxPrice = maxPriceParam ? Number(maxPriceParam) : null
 
     const products = await prisma.product.findMany({
       where: {
@@ -19,6 +21,12 @@ export async function GET(request: Request) {
           category: {
             slug: { contains: category, mode: 'insensitive' }
           }
+        }),
+        ...(maxPrice !== null && !Number.isNaN(maxPrice) && maxPrice > 0 && {
+          OR: [
+            { discountedPrice: { lte: maxPrice } },
+            { AND: [{ discountedPrice: null }, { price: { lte: maxPrice } }] }
+          ]
         }),
         isInStock: true
       },
