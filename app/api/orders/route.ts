@@ -19,10 +19,11 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { items, addressLine, city, pincode, transactionId, paymentScreenshot } = body as {
+    const { items, addressLine, city, state, pincode, transactionId, paymentScreenshot } = body as {
       items?: CartInputItem[]
       addressLine?: string
       city?: string
+      state?: string
       pincode?: string
       transactionId?: string
       paymentScreenshot?: string
@@ -80,9 +81,9 @@ export async function POST(request: Request) {
 
             // 2. Acquire row locks in deterministic order
             const locked = await tx.$queryRaw<
-              { id: string; stock: number; price: number; discountedPrice: number | null; weightGrams: number }[]
+              { id: string; stock: number; price: number; discountedPrice: number | null; weightGrams: number; volumetricWeightGrams: number }[]
             >`
-              SELECT id, stock, price, "discountedPrice", "weightGrams"
+              SELECT id, stock, price, "discountedPrice", "weightGrams", "volumetricWeightGrams"
               FROM "Product"
               WHERE id = ANY(${productIds}::text[])
               ORDER BY id
@@ -105,7 +106,8 @@ export async function POST(request: Request) {
 
             const totalWeightGrams = items.reduce((sum, i) => {
               const p = locked.find((l) => l.id === i.productId)!
-              return sum + (p.weightGrams || 200) * i.quantity
+              const billable = Math.max(p.weightGrams || 0, p.volumetricWeightGrams || 0)
+              return sum + (billable > 0 ? billable : 200) * i.quantity
             }, 0)
 
             const shipping = calculateSpeedPostRate(totalWeightGrams, pincode)
@@ -120,6 +122,7 @@ export async function POST(request: Request) {
                 totalWeightGrams: shipping.totalWeightGrams,
                 addressLine,
                 city,
+                state: state ? String(state).trim() : null,
                 pincode,
                 status: 'pending',
                 paymentMethod: 'upi_manual',

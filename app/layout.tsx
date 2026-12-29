@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { DM_Sans, Playfair_Display } from 'next/font/google'
+import { DM_Sans, Playfair_Display, Allura } from 'next/font/google'
 import './globals.css'
 import { WishlistProvider } from '@/components/ui/wishlist-provider'
 import { NextAuthProvider } from '@/components/ui/session-provider'
@@ -13,6 +13,12 @@ const dmSans = DM_Sans({
 const playfair = Playfair_Display({ 
   subsets: ["latin"],
   variable: '--font-playfair',
+})
+
+const allura = Allura({
+  subsets: ["latin"],
+  weight: "400",
+  variable: '--font-allura',
 })
 
 export const metadata: Metadata = {
@@ -35,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="bg-background">
-      <body className={`${dmSans.variable} ${playfair.variable} font-sans antialiased`}>
+      <body className={`${dmSans.variable} ${playfair.variable} ${allura.variable} font-sans antialiased`}>
         <NextAuthProvider>
           <WishlistProvider />
           <Toaster position="top-right" richColors />

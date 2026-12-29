@@ -53,8 +53,12 @@ export function AdminNav() {
     <>
       {/* Mobile Header */}
       <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-border flex items-center justify-between px-4 z-40">
-        <Link href="/admin/dashboard" className="font-serif text-xl font-bold text-primary">
-          CF Admin
+        <Link
+          href="/admin/dashboard"
+          className="text-3xl text-primary leading-none"
+          style={{ fontFamily: 'var(--font-allura), cursive', fontWeight: 400 }}
+        >
+          Crystal Flora Admin
         </Link>
         <div className="flex items-center gap-1">
           <button
@@ -114,8 +118,12 @@ export function AdminNav() {
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:fixed md:left-0 md:top-0 md:h-screen md:w-64 md:flex-col md:bg-card md:border-r md:border-border md:pt-6 md:z-40">
-        <Link href="/admin/dashboard" className="px-6 pb-8 font-serif text-2xl font-bold text-primary">
-          CF Admin
+        <Link
+          href="/admin/dashboard"
+          className="px-6 pb-8 text-3xl text-primary leading-tight"
+          style={{ fontFamily: 'var(--font-allura), cursive', fontWeight: 400 }}
+        >
+          Crystal Flora Admin
         </Link>
         <nav className="flex-1 px-4 space-y-2">
           {navItems.map((item) => {

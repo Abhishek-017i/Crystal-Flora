@@ -281,7 +281,7 @@ export default function CheckoutPage() {
               <div className="flex items-center gap-2 mb-4">
                 <Truck className="w-5 h-5 text-primary" />
                 <h2 className="font-serif text-lg font-semibold text-stone-900">
-                  Shipping Address (India Post Speed Post)
+                  Shipping Address
                 </h2>
               </div>
 
@@ -345,12 +345,12 @@ export default function CheckoutPage() {
                 {estimating && (
                   <p className="text-xs text-stone-500 flex items-center gap-1.5">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Calculating Speed Post shipping charge...
+                    Calculating shipping &amp; handling charge...
                   </p>
                 )}
                 {shipping && !estimating && (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800">
-                    Speed Post estimate: <strong>₹{shipping.shippingCost.toFixed(2)}</strong> ({shipping.totalWeightGrams}g) • Est. delivery: {shipping.estimatedDays}
+                    Shipping &amp; Handling: <strong>₹{shipping.shippingCost.toFixed(2)}</strong> ({shipping.totalWeightGrams}g) • Est. delivery: {shipping.estimatedDays}
                   </div>
                 )}
               </div>
@@ -510,7 +510,7 @@ export default function CheckoutPage() {
                   <span>₹{cartTotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-stone-600">
-                  <span>Speed Post Shipping</span>
+                  <span>Shipping &amp; Handling</span>
                   <span>
                     {estimating ? (
                       'Calculating...'

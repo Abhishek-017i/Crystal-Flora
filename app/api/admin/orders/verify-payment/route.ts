@@ -28,21 +28,24 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
 
+    const now = new Date()
     const updated =
       action === 'approve'
         ? await prisma.order.update({
             where: { id: orderId },
             data: {
               paymentStatus: 'verified',
-              status: 'paid',
+              status: 'accepted',
               paymentRejectionReason: null,
-              verifiedAt: new Date(),
+              verifiedAt: now,
+              acceptedAt: existing.acceptedAt ?? now,
             },
           })
         : await prisma.order.update({
             where: { id: orderId },
             data: {
               paymentStatus: 'rejected',
+              status: 'rejected',
               paymentRejectionReason: (reason || 'Payment could not be verified').trim(),
             },
           })

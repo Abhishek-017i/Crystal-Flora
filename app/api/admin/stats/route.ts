@@ -26,6 +26,7 @@ export async function GET(request: Request) {
     const [totalOrders, totalRevenue, pendingOrders, sellerCount, lowStockCount, topProducts] = await Promise.all([
       prisma.order.count(),
       prisma.order.aggregate({
+        where: { status: { in: ['out_for_delivery', 'delivered'] } },
         _sum: { totalAmount: true }
       }),
       prisma.order.count({

@@ -71,7 +71,7 @@ export default function OrdersPage() {
       })
       .catch(() => toast.error('Failed to load orders'))
       .finally(() => setLoading(false))
-  }, [router])
+  }, [router, authLoading, user])
 
   return (
     <div className="min-h-screen bg-stone-50 pb-28">

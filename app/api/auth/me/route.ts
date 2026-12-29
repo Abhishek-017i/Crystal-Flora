@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { getUser } from '@/lib/auth'
+import { getUser, resolveRole } from '@/lib/auth'
 import { getServerSession } from 'next-auth'
 import NextAuth from 'next-auth'
 import GoogleProvider from 'next-auth/providers/google'
@@ -27,7 +27,14 @@ export async function GET(request: Request) {
       }
     })
 
-    return NextResponse.json(user)
+    if (!user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({
+      ...user,
+      role: resolveRole(user.email, user.role),
+    })
 
   } catch (error) {
     return NextResponse.json(
@@ -75,7 +82,14 @@ export async function PATCH(request: Request) {
       }
     })
 
-    return NextResponse.json(user)
+    if (!user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({
+      ...user,
+      role: resolveRole(user.email, user.role),
+    })
 
   }  catch (error) {
   console.error('PATCH /api/auth/me error:', error)

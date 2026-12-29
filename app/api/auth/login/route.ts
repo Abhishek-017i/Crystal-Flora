@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
+import { resolveRole } from '@/lib/auth'
 
 export async function POST(request: Request) {
   try {
@@ -35,8 +36,10 @@ export async function POST(request: Request) {
       )
     }
 
+    const effectiveRole = resolveRole(user.email, user.role)
+
     const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
+      { id: user.id, email: user.email, role: effectiveRole },
       process.env.JWT_SECRET!,
       { expiresIn: '7d' }
     )
@@ -47,7 +50,7 @@ export async function POST(request: Request) {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role
+        role: effectiveRole
       }
     })
 

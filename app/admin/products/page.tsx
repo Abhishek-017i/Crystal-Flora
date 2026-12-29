@@ -12,14 +12,10 @@ import {
   CheckCircle,
   X,
   Package,
+  Upload,
 } from 'lucide-react'
 
 interface Category {
-  id: string
-  name: string
-}
-
-interface Seller {
   id: string
   name: string
 }
@@ -34,16 +30,18 @@ interface Product {
   isInStock: boolean
   isHighlighted: boolean
   categoryId: string
-  sellerId?: string | null
+  weightGrams?: number | null
+  lengthCm?: number | null
+  breadthCm?: number | null
+  heightCm?: number | null
+  volumetricWeightGrams?: number | null
   images: string[]
   category?: Category
-  seller?: Seller
 }
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
-  const [sellers, setSellers] = useState<Seller[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -54,6 +52,10 @@ export default function AdminProductsPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [modalLoading, setModalLoading] = useState(false)
   const [modalError, setModalError] = useState<string | null>(null)
+  const [imageUploading, setImageUploading] = useState(false)
+  const [newCategoryName, setNewCategoryName] = useState('')
+  const [showNewCategoryInput, setShowNewCategoryInput] = useState(false)
+  const [creatingCategory, setCreatingCategory] = useState(false)
 
   // Form Data
   const [formData, setFormData] = useState({
@@ -63,8 +65,11 @@ export default function AdminProductsPage() {
     discountedPrice: '',
     stock: '',
     categoryId: '',
-    sellerId: '',
     imageUrl: '',
+    lengthCm: '',
+    breadthCm: '',
+    heightCm: '',
+    weightGrams: '',
     isHighlighted: false,
   })
 
@@ -85,7 +90,7 @@ export default function AdminProductsPage() {
     setError(null)
     try {
       const token = getAuthToken()
-      const [prodRes, catRes, sellerRes] = await Promise.all([
+      const [prodRes, catRes] = await Promise.all([
         fetch('/api/admin/products', {
           headers: {
             'Content-Type': 'application/json',
@@ -93,12 +98,6 @@ export default function AdminProductsPage() {
           },
         }),
         fetch('/api/categories'),
-        fetch('/api/admin/analytics/seller', {
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }).catch(() => null),
       ])
 
       if (!prodRes.ok) throw new Error('Failed to load products from database')
@@ -109,16 +108,6 @@ export default function AdminProductsPage() {
       if (catRes.ok) {
         const catData = await catRes.json()
         setCategories(catData)
-      }
-
-      if (sellerRes && sellerRes.ok) {
-        const sellerData = await sellerRes.json()
-        setSellers(
-          sellerData.map((s: any) => ({
-            id: s.sellerId,
-            name: s.sellerName,
-          }))
-        )
       }
     } catch (err: any) {
       setError(err?.message || 'Error fetching products')
@@ -140,10 +129,15 @@ export default function AdminProductsPage() {
       discountedPrice: '',
       stock: '10',
       categoryId: categories[0]?.id || '',
-      sellerId: sellers[0]?.id || '',
       imageUrl: '',
+      lengthCm: '',
+      breadthCm: '',
+      heightCm: '',
+      weightGrams: '',
       isHighlighted: false,
     })
+    setShowNewCategoryInput(false)
+    setNewCategoryName('')
     setModalError(null)
     setIsModalOpen(true)
   }
@@ -157,12 +151,73 @@ export default function AdminProductsPage() {
       discountedPrice: product.discountedPrice ? String(product.discountedPrice) : '',
       stock: String(product.stock),
       categoryId: product.categoryId,
-      sellerId: product.sellerId || '',
       imageUrl: product.images[0] || '',
+      lengthCm: product.lengthCm ? String(product.lengthCm) : '',
+      breadthCm: product.breadthCm ? String(product.breadthCm) : '',
+      heightCm: product.heightCm ? String(product.heightCm) : '',
+      weightGrams: product.weightGrams ? String(product.weightGrams) : '',
       isHighlighted: product.isHighlighted,
     })
+    setShowNewCategoryInput(false)
+    setNewCategoryName('')
     setModalError(null)
     setIsModalOpen(true)
+  }
+
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImageUploading(true)
+    setModalError(null)
+    try {
+      const token = getAuthToken()
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await fetch('/api/admin/upload-product-image', {
+        method: 'POST',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: fd,
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Upload failed')
+      setFormData((prev) => ({ ...prev, imageUrl: data.url }))
+      showToast('Product photo uploaded!')
+    } catch (err: any) {
+      setModalError(err?.message || 'Failed to upload image')
+    } finally {
+      setImageUploading(false)
+    }
+  }
+
+  const handleCreateCategory = async () => {
+    const trimmed = newCategoryName.trim()
+    if (!trimmed) return
+    setCreatingCategory(true)
+    setModalError(null)
+    try {
+      const token = getAuthToken()
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ name: trimmed }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to create category')
+      setCategories((prev) => (prev.some((c) => c.id === data.id) ? prev : [...prev, data].sort((a, b) => a.name.localeCompare(b.name))))
+      setFormData((prev) => ({ ...prev, categoryId: data.id }))
+      setNewCategoryName('')
+      setShowNewCategoryInput(false)
+      showToast(`Category "${data.name}" ready!`)
+    } catch (err: any) {
+      setModalError(err?.message || 'Failed to create category')
+    } finally {
+      setCreatingCategory(false)
+    }
   }
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -174,13 +229,16 @@ export default function AdminProductsPage() {
       const token = getAuthToken()
       const payload: Record<string, any> = {
         name: formData.name,
-        description: formData.description || null,
+        description: formData.description || '',
         price: Number(formData.price),
         discountedPrice: formData.discountedPrice ? Number(formData.discountedPrice) : null,
         stock: Number(formData.stock) || 0,
         categoryId: formData.categoryId,
-        sellerId: formData.sellerId || null,
         images: formData.imageUrl ? [formData.imageUrl] : [],
+        lengthCm: formData.lengthCm ? Number(formData.lengthCm) : null,
+        breadthCm: formData.breadthCm ? Number(formData.breadthCm) : null,
+        heightCm: formData.heightCm ? Number(formData.heightCm) : null,
+        weightGrams: formData.weightGrams ? Number(formData.weightGrams) : 0,
         isHighlighted: formData.isHighlighted,
       }
 
@@ -254,8 +312,7 @@ export default function AdminProductsPage() {
   const filteredProducts = products.filter((p) => {
     const matchesSearch =
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.category?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.seller?.name.toLowerCase().includes(searchTerm.toLowerCase())
+      p.category?.name.toLowerCase().includes(searchTerm.toLowerCase())
 
     const matchesStock =
       stockFilter === 'all' ||
@@ -367,7 +424,7 @@ export default function AdminProductsPage() {
                 <tr>
                   <th className="px-6 py-4">Product</th>
                   <th className="px-6 py-4">Category</th>
-                  <th className="px-6 py-4">Seller</th>
+                  <th className="px-6 py-4">Dimensions / Wt</th>
                   <th className="px-6 py-4">Price</th>
                   <th className="px-6 py-4">Stock</th>
                   <th className="px-6 py-4">Status</th>
@@ -396,7 +453,16 @@ export default function AdminProductsPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-xs font-medium text-muted-foreground">
-                        {product.seller?.name || 'In-House'}
+                        {product.lengthCm && product.breadthCm && product.heightCm ? (
+                          <div>
+                            {product.lengthCm}×{product.breadthCm}×{product.heightCm} cm
+                            <div className="text-[11px] text-foreground">
+                              Vol: {product.volumetricWeightGrams || Math.round((product.lengthCm * product.breadthCm * product.heightCm) / 5)}g
+                            </div>
+                          </div>
+                        ) : (
+                          <span>{product.weightGrams ? `${product.weightGrams}g` : 'Not set'}</span>
+                        )}
                       </td>
                       <td className="px-6 py-4 font-semibold text-foreground">
                         ₹{product.discountedPrice ?? product.price}
@@ -554,9 +620,18 @@ export default function AdminProductsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1">
-                    Category *
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-foreground uppercase tracking-wider">
+                      Category *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowNewCategoryInput((v) => !v)}
+                      className="text-[11px] font-semibold text-primary hover:underline"
+                    >
+                      {showNewCategoryInput ? 'Cancel' : '+ New Category'}
+                    </button>
+                  </div>
                   <select
                     required
                     value={formData.categoryId}
@@ -573,34 +648,117 @@ export default function AdminProductsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1">
-                  Seller
-                </label>
-                <select
-                  value={formData.sellerId}
-                  onChange={(e) => setFormData({ ...formData, sellerId: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                >
-                  <option value="">None (In-House)</option>
-                  {sellers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+              {showNewCategoryInput && (
+                <div className="flex items-center gap-2 bg-muted/40 p-2.5 rounded-lg border border-border">
+                  <input
+                    type="text"
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="New category name (e.g. Gift Hampers)"
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                  <button
+                    type="button"
+                    disabled={creatingCategory || !newCategoryName.trim()}
+                    onClick={handleCreateCategory}
+                    className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+                  >
+                    {creatingCategory ? 'Adding...' : 'Add'}
+                  </button>
+                </div>
+              )}
+
+              {/* Dimensions & Optional Actual Weight */}
+              <div className="space-y-2 bg-muted/30 p-3 rounded-lg border border-border">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                    Box Dimensions (cm)
+                  </span>
+                  {Number(formData.lengthCm) > 0 && Number(formData.breadthCm) > 0 && Number(formData.heightCm) > 0 && (
+                    <span className="text-[11px] font-semibold text-primary">
+                      Vol. Weight: {Math.round((Number(formData.lengthCm) * Number(formData.breadthCm) * Number(formData.heightCm)) / 5)}g
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    placeholder="Length (cm)"
+                    value={formData.lengthCm}
+                    onChange={(e) => setFormData({ ...formData, lengthCm: e.target.value })}
+                    className="w-full px-2.5 py-2 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    placeholder="Breadth (cm)"
+                    value={formData.breadthCm}
+                    onChange={(e) => setFormData({ ...formData, breadthCm: e.target.value })}
+                    className="w-full px-2.5 py-2 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    placeholder="Height (cm)"
+                    value={formData.heightCm}
+                    onChange={(e) => setFormData({ ...formData, heightCm: e.target.value })}
+                    className="w-full px-2.5 py-2 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-muted-foreground mb-1">
+                    Actual Weight (grams, optional — defaults to 0)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={formData.weightGrams}
+                    onChange={(e) => setFormData({ ...formData, weightGrams: e.target.value })}
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-1">
-                  Image URL
+              {/* Photo Upload / Replace */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-foreground uppercase tracking-wider">
+                  Product Photo
                 </label>
+                <div className="flex items-center gap-3">
+                  {formData.imageUrl && (
+                    <img
+                      src={formData.imageUrl}
+                      alt="Preview"
+                      className="w-16 h-16 rounded-lg object-cover border border-border shrink-0"
+                    />
+                  )}
+                  <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border-2 border-dashed border-border bg-background hover:bg-muted/40 cursor-pointer text-xs font-medium text-foreground transition-colors">
+                    {imageUploading ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                    ) : (
+                      <Upload className="w-4 h-4 text-muted-foreground" />
+                    )}
+                    <span>{imageUploading ? 'Uploading...' : editingProduct ? 'Replace Photo' : 'Upload Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageFileChange}
+                      className="hidden"
+                      disabled={imageUploading}
+                    />
+                  </label>
+                </div>
                 <input
                   type="text"
                   value={formData.imageUrl}
                   onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                  placeholder="https://..."
+                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                  placeholder="Or paste image URL (https://...)"
                 />
               </div>
 

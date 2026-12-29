@@ -106,6 +106,15 @@ export default function ProfilePage() {
         </div>
 
         <div className="space-y-2 mb-8">
+          {displayUser.role === 'admin' && (
+            <a
+              href="/admin/dashboard"
+              className="flex items-center justify-between px-4 py-3 bg-primary/10 rounded-lg border border-primary/30 hover:bg-primary/20 transition"
+            >
+              <span className="text-primary font-semibold text-sm">Admin Dashboard</span>
+              <ChevronRight size={18} className="text-primary" />
+            </a>
+          )}
           {[
             { label: 'My Orders', href: '/orders' },
             { label: 'My Wishlist', href: '/wishlist' },

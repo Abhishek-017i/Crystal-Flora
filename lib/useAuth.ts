@@ -41,6 +41,32 @@ export function useAuth(options?: UseAuthOptions) {
 
       const token = localStorage.getItem('token')
       if (!token) {
+        // Fallback: check NextAuth session (Google OAuth)
+        try {
+          const sessionRes = await fetch('/api/auth/session')
+          if (sessionRes.ok) {
+            const sessionData = await sessionRes.json()
+            if (sessionData?.user?.email) {
+              const sessionUser: AuthUser = {
+                id: sessionData.user.id || '',
+                name: sessionData.user.name || '',
+                email: sessionData.user.email,
+                role: sessionData.user.role || 'buyer',
+              }
+              if (isMounted) {
+                setUser(sessionUser)
+                if (options?.requireAdmin && sessionUser.role !== 'admin') {
+                  router.push('/')
+                }
+                setLoading(false)
+              }
+              return
+            }
+          }
+        } catch {
+          // Proceed to unauthenticated fallback
+        }
+
         if (isMounted) {
           setUser(null)
           setLoading(false)

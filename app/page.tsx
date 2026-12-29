@@ -96,13 +96,23 @@ export default function HomePage() {
             <h2 className="font-serif text-xl md:text-2xl font-semibold text-foreground mb-2">
               Follow Us on Instagram
             </h2>
-            <p className="text-sm text-muted-foreground">@crystalfloraa_</p>
+            <a
+              href="https://www.instagram.com/crystalfloraa_"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-muted-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
+            >
+              @crystalfloraa_
+            </a>
           </div>
         </section>
 
         <footer className="py-8 px-4 bg-secondary text-center">
           <div className="mb-4">
-            <h3 className="font-serif text-lg font-semibold text-olive-green">
+            <h3
+              className="text-4xl text-olive-green leading-tight"
+              style={{ fontFamily: 'var(--font-allura), cursive', fontWeight: 400 }}
+            >
               Crystal Flora
             </h3>
           </div>

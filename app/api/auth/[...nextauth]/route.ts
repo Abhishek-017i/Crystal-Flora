@@ -1,6 +1,8 @@
 import NextAuth from 'next-auth'
 import GoogleProvider from 'next-auth/providers/google'
+import jwt from 'jsonwebtoken'
 import { prisma } from '@/lib/prisma'
+import { resolveRole } from '@/lib/auth'
 
 const handler = NextAuth({
   providers: [
@@ -34,8 +36,17 @@ const handler = NextAuth({
           where: { email: session.user.email }
         })
         if (dbUser) {
-          (session.user as any).id = dbUser.id;
-          (session.user as any).role = dbUser.role
+          const effectiveRole = resolveRole(dbUser.email, dbUser.role)
+          ;(session.user as any).id = dbUser.id
+          ;(session.user as any).role = effectiveRole
+
+          if (process.env.JWT_SECRET) {
+            ;(session as any).accessToken = jwt.sign(
+              { id: dbUser.id, email: dbUser.email, role: effectiveRole },
+              process.env.JWT_SECRET,
+              { expiresIn: '7d' }
+            )
+          }
         }
       }
       return session

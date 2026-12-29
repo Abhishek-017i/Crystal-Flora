@@ -2,7 +2,14 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { isAdmin } from '@/lib/auth'
 
-const VALID_STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled']
+const ALLOWED_STATUSES = [
+  'pending',
+  'accepted',
+  'rejected',
+  'out_for_delivery',
+  'delivered',
+  'cancelled',
+]
 
 export async function GET(request: Request) {
   try {
@@ -28,7 +35,6 @@ export async function GET(request: Request) {
                 id: true,
                 name: true,
                 images: true,
-                price: true,
               },
             },
           },
@@ -38,11 +44,8 @@ export async function GET(request: Request) {
     })
 
     return NextResponse.json(orders)
-  } catch (error) {
-    return NextResponse.json(
-      { error: 'Failed to fetch orders' },
-      { status: 500 }
-    )
+  } catch {
+    return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 })
   }
 }
 
@@ -54,52 +57,62 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json()
-    const { orderId, status } = body
+    const { orderId, status, reason } = body as {
+      orderId?: string
+      status?: string
+      reason?: string
+    }
 
     if (!orderId || !status) {
+      return NextResponse.json({ error: 'orderId and status are required' }, { status: 400 })
+    }
+
+    const normalizedStatus = status.toLowerCase()
+    if (!ALLOWED_STATUSES.includes(normalizedStatus)) {
       return NextResponse.json(
-        { error: 'orderId and status are required' },
+        { error: `Invalid status. Allowed: ${ALLOWED_STATUSES.join(', ')}` },
         { status: 400 }
       )
     }
 
-    if (!VALID_STATUSES.includes(status.toLowerCase())) {
-      return NextResponse.json(
-        { error: `Invalid status. Must be one of: ${VALID_STATUSES.join(', ')}` },
-        { status: 400 }
-      )
-    }
-
-    const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
-      data: { status: status.toLowerCase() },
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true,
-          },
-        },
-        items: {
-          include: {
-            product: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
-      },
-    })
-
-    return NextResponse.json(updatedOrder)
-  } catch (error: any) {
-    if (error?.code === 'P2025') {
+    const existing = await prisma.order.findUnique({ where: { id: orderId } })
+    if (!existing) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
-    return NextResponse.json(
-      { error: error?.message || 'Failed to update order status' },
-      { status: 500 }
-    )
+
+    const now = new Date()
+    const data: Record<string, any> = { status: normalizedStatus }
+    if (normalizedStatus === 'accepted') {
+      data.acceptedAt = existing.acceptedAt ?? now
+      data.verifiedAt = existing.verifiedAt ?? now
+      data.paymentStatus = 'verified'
+      data.paymentRejectionReason = null
+    } else if (normalizedStatus === 'rejected') {
+      data.paymentStatus = 'rejected'
+      data.paymentRejectionReason = (reason || existing.paymentRejectionReason || 'Payment could not be verified').trim()
+    } else if (normalizedStatus === 'out_for_delivery') {
+      data.acceptedAt = existing.acceptedAt ?? now
+      data.verifiedAt = existing.verifiedAt ?? now
+      data.paymentStatus = 'verified'
+      data.paymentRejectionReason = null
+      data.dispatchedAt = existing.dispatchedAt ?? now
+    } else if (normalizedStatus === 'delivered') {
+      data.acceptedAt = existing.acceptedAt ?? now
+      data.verifiedAt = existing.verifiedAt ?? now
+      data.dispatchedAt = existing.dispatchedAt ?? now
+      data.deliveredAt = existing.deliveredAt ?? now
+    } else if (normalizedStatus === 'cancelled') {
+      data.cancelledAt = existing.cancelledAt ?? now
+      if (reason) data.cancellationReason = String(reason).trim()
+    }
+
+    const order = await prisma.order.update({
+      where: { id: orderId },
+      data,
+    })
+
+    return NextResponse.json(order)
+  } catch {
+    return NextResponse.json({ error: 'Failed to update order' }, { status: 500 })
   }
 }

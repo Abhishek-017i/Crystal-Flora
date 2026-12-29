@@ -26,13 +26,14 @@ export async function POST(request: Request) {
       const productIds = items.map((i) => String(i.productId))
       const products = await prisma.product.findMany({
         where: { id: { in: productIds } },
-        select: { id: true, weightGrams: true },
+        select: { id: true, weightGrams: true, volumetricWeightGrams: true },
       })
 
       for (const item of items) {
         const qty = Math.max(1, Math.floor(Number(item.quantity) || 1))
         const product = products.find((p) => p.id === item.productId)
-        const weight = product?.weightGrams ?? 200
+        const billable = Math.max(product?.weightGrams ?? 0, product?.volumetricWeightGrams ?? 0)
+        const weight = billable > 0 ? billable : 200
         totalWeightGrams += weight * qty
       }
     } else {

@@ -22,6 +22,21 @@ export function StatusBadge({ status }: StatusBadgeProps) {
       text: 'text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-800',
       label: 'Pending',
     },
+    accepted: {
+      bg: 'bg-indigo-100 dark:bg-indigo-900/30',
+      text: 'text-indigo-800 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800',
+      label: 'Accepted',
+    },
+    rejected: {
+      bg: 'bg-rose-100 dark:bg-rose-900/30',
+      text: 'text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800',
+      label: 'Rejected',
+    },
+    out_for_delivery: {
+      bg: 'bg-sky-100 dark:bg-sky-900/30',
+      text: 'text-sky-800 dark:text-sky-300 border-sky-300 dark:border-sky-800',
+      label: 'Out for Delivery',
+    },
     paid: {
       bg: 'bg-blue-100 dark:bg-blue-900/30',
       text: 'text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-800',

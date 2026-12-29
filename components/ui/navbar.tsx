@@ -52,7 +52,10 @@ export function Navbar() {
               height={40}
               className="rounded-full"
             />
-            <span className="font-serif text-lg font-semibold text-olive-green leading-tight">
+            <span
+              className="text-3xl text-olive-green leading-none"
+              style={{ fontFamily: 'var(--font-allura), cursive', fontWeight: 400 }}
+            >
               Crystal Flora
             </span>
           </Link>

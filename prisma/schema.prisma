@@ -56,9 +56,13 @@ model Product {
   orderItems      OrderItem[]
   reviews         Review[]
   wishlists       Wishlist[]
-  weightGrams     Int            @default(200)
-  stock           Int            @default(10)
-  isInStock       Boolean        @default(true)
+  weightGrams           Int            @default(0)
+  lengthCm              Float?
+  breadthCm             Float?
+  heightCm              Float?
+  volumetricWeightGrams Int            @default(0)
+  stock                 Int            @default(10)
+  isInStock             Boolean        @default(true)
 
   @@index([categoryId])
   @@index([sellerId])
@@ -92,8 +96,14 @@ model Order {
   paymentScreenshot      String?
   paymentRejectionReason String?
   verifiedAt             DateTime?
+  acceptedAt             DateTime?
+  dispatchedAt           DateTime?
+  deliveredAt            DateTime?
+  cancelledAt            DateTime?
+  cancellationReason     String?
   addressLine            String
   city                   String
+  state                  String?
   pincode                String
   createdAt              DateTime    @default(now())
   items                  OrderItem[]
