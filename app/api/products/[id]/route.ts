@@ -14,9 +14,14 @@ export async function GET(
         category: true,
         reviews: {
           include: {
-            user: true
-          }
-        }
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
       }
     })
 
@@ -27,7 +32,31 @@ export async function GET(
       )
     }
 
-    return NextResponse.json(product)
+    const categoryProducts = await prisma.product.findMany({
+      where: {
+        categoryId: product.categoryId,
+        id: { not: product.id },
+        isInStock: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        images: true,
+        price: true,
+        discountedPrice: true,
+      },
+    })
+
+    // Fisher-Yates shuffle to return up to 12 random products from the same category
+    for (let i = categoryProducts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[categoryProducts[i], categoryProducts[j]] = [categoryProducts[j], categoryProducts[i]]
+    }
+
+    return NextResponse.json({
+      ...product,
+      relatedProducts: categoryProducts.slice(0, 12),
+    })
   } catch (error) {
     return NextResponse.json(
       { error: 'Failed to fetch product' },

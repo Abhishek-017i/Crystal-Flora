@@ -3,9 +3,9 @@
 import Link from 'next/link'
 
 const PRICE_TIERS = [
-  { label: 'Under', price: 199, subtitle: 'Cute minis & clips' },
-  { label: 'Under', price: 599, subtitle: 'Everyday favourites' },
-  { label: 'Under', price: 999, subtitle: 'Gift-ready bouquets' },
+  { label: 'Under', display: '₹199', href: '/products?maxPrice=199', subtitle: 'Cute minis & clips' },
+  { label: 'Under', display: '₹599', href: '/products?minPrice=200&maxPrice=599', subtitle: 'Everyday favourites' },
+  { label: 'Under', display: '₹999', href: '/products?minPrice=600&maxPrice=999', subtitle: 'Gift-ready bouquets' },
 ]
 
 export function PriceFilterGrid() {
@@ -15,15 +15,15 @@ export function PriceFilterGrid() {
         <div className="grid grid-cols-3 gap-3 md:gap-4">
           {PRICE_TIERS.map((tier) => (
             <Link
-              key={tier.price}
-              href={`/products?maxPrice=${tier.price}`}
+              key={tier.href}
+              href={tier.href}
               className="group relative flex flex-col items-center justify-center rounded-2xl border border-border bg-secondary/60 hover:bg-primary/10 hover:border-primary/40 px-3 py-6 md:py-8 text-center shadow-sm transition-all duration-200"
             >
               <span className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
                 {tier.label}
               </span>
-              <span className="font-serif text-xl md:text-2xl font-bold text-foreground group-hover:text-primary mt-1">
-                ₹{tier.price}
+              <span className="font-serif text-lg md:text-2xl font-bold text-foreground group-hover:text-primary mt-1">
+                {tier.display}
               </span>
               <span className="hidden sm:block text-[11px] text-muted-foreground mt-1.5">
                 {tier.subtitle}

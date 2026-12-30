@@ -23,6 +23,8 @@ function ProductsContent() {
   const router = useRouter()
   const search = searchParams.get('search')
   const category = searchParams.get('category')
+  const minPrice = searchParams.get('minPrice')
+  const maxPrice = searchParams.get('maxPrice')
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -31,17 +33,29 @@ function ProductsContent() {
     const params = new URLSearchParams()
     if (search) params.set('search', search)
     if (category) params.set('category', category)
+    if (minPrice) params.set('minPrice', minPrice)
+    if (maxPrice) params.set('maxPrice', maxPrice)
 
     fetch(`/api/products?${params.toString()}`)
       .then(res => res.json())
       .then(data => {
-        setProducts(data)
+        setProducts(Array.isArray(data) ? data : [])
         setLoading(false)
       })
-  }, [search, category])
+      .catch(() => {
+        setProducts([])
+        setLoading(false)
+      })
+  }, [search, category, minPrice, maxPrice])
 
   const title = search
     ? `Results for "${search}"`
+    : minPrice && maxPrice
+    ? `₹${minPrice} – ₹${maxPrice}`
+    : maxPrice
+    ? `Under ₹${maxPrice}`
+    : minPrice
+    ? `Above ₹${minPrice}`
     : category
     ? category.charAt(0).toUpperCase() + category.slice(1).replace('-', ' ')
     : 'All Products'
@@ -104,9 +118,11 @@ function ProductsContent() {
                     {product.name}
                   </h3>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground line-through">
-                      ₹{product.price}
-                    </span>
+                    {product.discountedPrice !== null && product.discountedPrice < product.price && (
+                      <span className="text-xs text-muted-foreground line-through">
+                        ₹{product.price}
+                      </span>
+                    )}
                     <span className="text-sm font-semibold text-primary">
                       ₹{product.discountedPrice ?? product.price}
                     </span>

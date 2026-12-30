@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import Image from "next/image"
+import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 interface Slide {
@@ -78,9 +79,12 @@ export function HeroCarousel() {
                 <span className="text-primary-foreground text-lg font-semibold">
                   ₹{slide.discountedPrice ?? slide.price}
                 </span>
-                <button className="px-6 py-2.5 bg-primary-foreground text-primary text-sm font-semibold rounded-full hover:bg-primary-foreground/90 transition-all duration-300 hover:scale-105 shadow-lg">
+                <Link
+                  href={`/products/${slide.id}`}
+                  className="px-6 py-2.5 bg-primary-foreground text-primary text-sm font-semibold rounded-full hover:bg-primary-foreground/90 transition-all duration-300 hover:scale-105 shadow-lg"
+                >
                   Shop Now
-                </button>
+                </Link>
               </div>
             </div>
           </div>

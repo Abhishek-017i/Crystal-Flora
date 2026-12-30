@@ -43,8 +43,7 @@ const isEmpty = items.length === 0
         <div className="flex items-center justify-between p-4">
           <button
             onClick={() => router.back()}
-            className="hover:opacity-70 transition-opacity"
-            style={{ color: '#d4869f' }}
+            className="text-primary hover:opacity-70 transition-opacity"
             aria-label="Go back"
           >
             <ArrowLeft className="w-6 h-6" />
@@ -80,8 +79,7 @@ const isEmpty = items.length === 0
 
             <button 
               onClick={() => router.push('/checkout')}
-              className="w-full mt-4 text-primary-foreground py-3 rounded-full font-medium text-sm hover:opacity-90 transition-opacity text-white"
-              style={{ backgroundColor: '#d4869f' }}
+              className="w-full mt-4 bg-primary text-primary-foreground py-3 rounded-full font-medium text-sm hover:opacity-90 transition-opacity"
             >
               Proceed to Checkout
             </button>

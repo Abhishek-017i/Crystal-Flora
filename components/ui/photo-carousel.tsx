@@ -2,6 +2,7 @@
 
 import { useRef, useState, useEffect } from 'react'
 import { Share2, Heart } from 'lucide-react'
+import { toast } from 'sonner'
 import { useWishlistStore } from '@/lib/store'
 
 export function PhotoCarousel({ 
@@ -62,7 +63,34 @@ export function PhotoCarousel({
               {i === 0 && (
                 <>
                   {/* Share button top right */}
-                  <button className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-full shadow-sm">
+                  <button
+                    type="button"
+                    aria-label="Share product"
+                    onClick={async () => {
+                      const shareUrl = `${window.location.origin}/products/${productId}`
+                      try {
+                        if (navigator.share) {
+                          await navigator.share({
+                            title: alt,
+                            text: `Check out ${alt} on Crystal Flora!`,
+                            url: shareUrl,
+                          })
+                          return
+                        }
+                        await navigator.clipboard.writeText(shareUrl)
+                        toast.success('Product link copied!')
+                      } catch (err: any) {
+                        if (err?.name === 'AbortError') return
+                        try {
+                          await navigator.clipboard.writeText(shareUrl)
+                          toast.success('Product link copied!')
+                        } catch {
+                          toast.error('Could not copy link')
+                        }
+                      }
+                    }}
+                    className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center bg-white/85 hover:bg-white backdrop-blur-sm rounded-full shadow-sm transition-colors"
+                  >
                     <Share2 className="w-4 h-4 text-foreground" />
                   </button>
                   {/* Wishlist bottom right */}

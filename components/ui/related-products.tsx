@@ -1,34 +1,38 @@
 'use client'
 
-import { Heart } from 'lucide-react'
-import type { RelatedProduct } from '@/lib/product-data'
-import { useState } from 'react'
+import Link from 'next/link'
 
-function ProductCard({ product }: { product: RelatedProduct }) {
-  const [liked, setLiked] = useState(false)
+interface RelatedItem {
+  id: string
+  name: string
+  images?: string[]
+  image?: string
+  price: number
+  discountedPrice?: number | null
+}
+
+function ProductCard({ product }: { product: RelatedItem }) {
+  const image = product.images?.[0] || product.image || '/images/logo.png'
+  const effectivePrice = product.discountedPrice ?? product.price
+  const hasDiscount =
+    product.discountedPrice !== null &&
+    product.discountedPrice !== undefined &&
+    product.discountedPrice < product.price
+
   return (
-    <div className="w-44 shrink-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+    <Link
+      href={`/products/${product.id}`}
+      className="w-40 shrink-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm hover:shadow-md transition-shadow"
+    >
       <div className="relative aspect-square bg-blush">
-        {product.sale && (
+        {hasDiscount && (
           <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
             Sale
           </span>
         )}
-        <button
-          type="button"
-          aria-label="Add to wishlist"
-          onClick={() => setLiked((v) => !v)}
-          className="absolute right-2 top-2 z-10 flex size-7 items-center justify-center rounded-full bg-white/90 shadow-sm"
-        >
-          <Heart
-            size={14}
-            className={liked ? 'text-primary' : 'text-muted-foreground'}
-            fill={liked ? 'currentColor' : 'none'}
-          />
-        </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={product.image || '/placeholder.svg'}
+          src={image}
           alt={product.name}
           className="h-full w-full object-cover"
         />
@@ -38,17 +42,21 @@ function ProductCard({ product }: { product: RelatedProduct }) {
           {product.name}
         </h3>
         <div className="mt-1 flex items-center gap-2">
-          <span className="text-sm font-bold text-primary">₹{product.price}</span>
-          <span className="text-xs text-muted-foreground line-through">
-            ₹{product.originalPrice}
-          </span>
+          <span className="text-sm font-bold text-primary">₹{effectivePrice}</span>
+          {hasDiscount && (
+            <span className="text-xs text-muted-foreground line-through">
+              ₹{product.price}
+            </span>
+          )}
         </div>
       </div>
-    </div>
+    </Link>
   )
 }
 
-export function RelatedProducts({ products }: { products: RelatedProduct[] }) {
+export function RelatedProducts({ products }: { products: RelatedItem[] }) {
+  if (!products || products.length === 0) return null
+
   return (
     <section className="py-6">
       <h2 className="px-4 font-serif text-2xl font-bold text-foreground">You may also like</h2>

@@ -92,7 +92,12 @@ export default function ProfilePage() {
                 <p className="text-xs text-muted-foreground font-medium">Phone Number</p>
                 <p className="text-sm text-foreground font-medium mt-1">{user.phone}</p>
               </div>
-              <button className="p-2 hover:bg-secondary rounded transition">
+              <button
+                type="button"
+                onClick={() => router.push('/edit-profile')}
+                aria-label="Edit phone number"
+                className="p-2 hover:bg-secondary rounded transition"
+              >
                 <Edit size={18} className="text-primary" />
               </button>
             </div>

@@ -22,6 +22,9 @@ export async function GET(request: Request) {
         name: true,
         email: true,
         phone: true,
+        addressLine: true,
+        city: true,
+        pincode: true,
         role: true,
         createdAt: true
       }

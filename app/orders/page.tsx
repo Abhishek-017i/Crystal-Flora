@@ -32,12 +32,15 @@ interface Order {
   items: OrderItem[]
 }
 
-const statusColorMap: Record<string, { bg: string; text: string; border: string }> = {
-  pending: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200' },
-  paid: { bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
-  shipped: { bg: 'bg-indigo-50', text: 'text-indigo-800', border: 'border-indigo-200' },
-  delivered: { bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-200' },
-  cancelled: { bg: 'bg-stone-100', text: 'text-stone-700', border: 'border-stone-300' },
+const statusColorMap: Record<string, { bg: string; text: string; border: string; label: string }> = {
+  pending: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200', label: 'Pending Review' },
+  accepted: { bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-200', label: 'Accepted' },
+  rejected: { bg: 'bg-red-50', text: 'text-red-800', border: 'border-red-200', label: 'Payment Rejected' },
+  out_for_delivery: { bg: 'bg-indigo-50', text: 'text-indigo-800', border: 'border-indigo-200', label: 'Out for Delivery' },
+  paid: { bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-200', label: 'Accepted' },
+  shipped: { bg: 'bg-indigo-50', text: 'text-indigo-800', border: 'border-indigo-200', label: 'Out for Delivery' },
+  delivered: { bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-200', label: 'Delivered' },
+  cancelled: { bg: 'bg-stone-100', text: 'text-stone-700', border: 'border-stone-300', label: 'Cancelled' },
 }
 
 export default function OrdersPage() {
@@ -116,7 +119,7 @@ export default function OrdersPage() {
         {/* Empty State */}
         {!loading && orders.length === 0 && (
           <div className="bg-white rounded-2xl p-12 text-center border border-stone-200 shadow-sm space-y-4">
-            <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto text-3xl">
+            <div className="w-16 h-16 bg-secondary text-primary rounded-full flex items-center justify-center mx-auto text-3xl">
               🌸
             </div>
             <h2 className="font-serif text-xl font-bold text-stone-900">No orders yet</h2>
@@ -125,7 +128,7 @@ export default function OrdersPage() {
             </p>
             <Link
               href="/products"
-              className="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-6 py-2.5 rounded-full text-sm font-semibold transition-all shadow-sm"
+              className="inline-flex items-center gap-2 bg-primary hover:opacity-90 text-primary-foreground px-6 py-2.5 rounded-full text-sm font-semibold transition-all shadow-sm"
             >
               <ShoppingBag className="w-4 h-4" />
               Start Shopping
@@ -162,9 +165,9 @@ export default function OrdersPage() {
                     </div>
 
                     <span
-                      className={`text-xs font-semibold px-3 py-1 rounded-full border ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border} capitalize`}
+                      className={`text-xs font-semibold px-3 py-1 rounded-full border ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}
                     >
-                      {order.status}
+                      {statusStyle.label}
                     </span>
                   </div>
 
@@ -192,7 +195,7 @@ export default function OrdersPage() {
 
                     <div className="text-right">
                       <p className="text-sm font-bold text-stone-900">₹{order.totalAmount.toFixed(2)}</p>
-                      <span className="text-xs text-rose-600 group-hover:underline flex items-center gap-0.5 justify-end mt-1">
+                      <span className="text-xs text-primary group-hover:underline flex items-center gap-0.5 justify-end mt-1">
                         View Details <ChevronRight className="w-3.5 h-3.5" />
                       </span>
                     </div>

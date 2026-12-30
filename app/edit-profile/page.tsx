@@ -25,6 +25,28 @@ export default function EditProfilePage() {
     pincode: '',
   })
   const [isSaving, setIsSaving] = useState(false)
+  const [lookingUpPincode, setLookingUpPincode] = useState(false)
+
+  const lookupCityFromPincode = async (rawPin: string) => {
+    const cleanPin = rawPin.replace(/\D/g, '')
+    if (cleanPin.length !== 6) return
+
+    setLookingUpPincode(true)
+    try {
+      const res = await fetch(`/api/pincode?pincode=${cleanPin}`)
+      const data = await res.json()
+      if (res.ok && data?.city) {
+        setFormData((prev) => ({ ...prev, city: data.city }))
+        toast.success(`City updated to ${data.city}`)
+      } else {
+        toast.error(data?.error || 'No city found for this pincode')
+      }
+    } catch {
+      toast.error('Could not look up city for this pincode')
+    } finally {
+      setLookingUpPincode(false)
+    }
+  }
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -49,6 +71,12 @@ export default function EditProfilePage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
+    if (name === 'pincode') {
+      const cleanPin = value.replace(/\D/g, '')
+      if (cleanPin.length === 6) {
+        lookupCityFromPincode(cleanPin)
+      }
+    }
   }
 
   const handleSave = async () => {
@@ -203,11 +231,15 @@ export default function EditProfilePage() {
               type="text"
               id="pincode"
               name="pincode"
+              maxLength={6}
               value={formData.pincode}
               onChange={handleChange}
-              placeholder="Enter your pincode"
+              placeholder="Enter 6-digit pincode"
               className="w-full px-4 py-3 rounded-lg border border-border bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all"
             />
+            {lookingUpPincode && (
+              <p className="text-xs text-muted-foreground mt-1">Detecting city from pincode...</p>
+            )}
           </div>
         </div>
 
