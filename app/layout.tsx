@@ -25,6 +25,11 @@ export const metadata: Metadata = {
   title: 'Crystal Flora | Handcrafted Blooms & Keepsakes',
   description: 'Discover beautifully handcrafted fabric flowers, bracelets, necklaces, keychains and hair clips.',
   keywords: ['handmade', 'fabric flowers', 'bracelets', 'necklaces', 'keychains', 'hair clips', 'bouquets', 'gifts'],
+  icons: {
+    icon: '/images/logo.png?v=2',
+    shortcut: '/images/logo.png?v=2',
+    apple: '/images/logo.png?v=2',
+  },
 }
 
 export const viewport: Viewport = {

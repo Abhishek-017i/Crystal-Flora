@@ -181,14 +181,14 @@ export function Navbar() {
               Under ₹199
             </Link>
             <Link
-              href="/products?maxPrice=599"
+              href="/products?minPrice=200&maxPrice=599"
               onClick={() => setIsDrawerOpen(false)}
               className="block px-3 py-2 rounded-xl text-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
             >
               Under ₹599
             </Link>
             <Link
-              href="/products?maxPrice=999"
+              href="/products?minPrice=600&maxPrice=999"
               onClick={() => setIsDrawerOpen(false)}
               className="block px-3 py-2 rounded-xl text-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
             >
@@ -202,7 +202,14 @@ export function Navbar() {
               onClick={() => setIsDrawerOpen(false)}
               className="block px-3 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-secondary transition-colors"
             >
-              Customer Reviews & About
+              About Us
+            </Link>
+            <Link
+              href="/support"
+              onClick={() => setIsDrawerOpen(false)}
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-secondary transition-colors"
+            >
+              Help &amp; Support
             </Link>
           </nav>
         </aside>

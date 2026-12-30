@@ -121,8 +121,7 @@ export default function HomePage() {
           </p>
           <div className="flex justify-center gap-6 text-xs text-muted-foreground">
             <a href="/about" className="hover:text-primary transition-colors">About</a>
-            <a href="#" className="hover:text-primary transition-colors">Contact</a>
-            <a href="#" className="hover:text-primary transition-colors">Shipping</a>
+            <a href="/support" className="hover:text-primary transition-colors">Help &amp; Support</a>
           </div>
           <p className="text-[10px] text-muted-foreground mt-6">
             © 2026 Crystal Flora. All rights reserved.
