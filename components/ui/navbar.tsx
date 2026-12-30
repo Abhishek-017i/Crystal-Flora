@@ -31,29 +31,38 @@ export function Navbar() {
       .catch(() => {})
   }, [])
 
+  const handleSearchSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault()
+    const trimmed = searchQuery.trim()
+    if (!trimmed) return
+    router.push(`/products?search=${encodeURIComponent(trimmed)}`)
+    setIsSearchOpen(false)
+    setSearchQuery("")
+  }
+
   return (
     <>
     <header className="sticky top-0 z-50 w-full bg-secondary/95 backdrop-blur-sm border-b border-border">
-      <div className="flex items-center justify-between px-4 py-3">
+      <div className="flex items-center justify-between px-4 py-3 gap-2">
         {/* Menu + Logo */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={() => setIsDrawerOpen(true)}
-            className="p-2 -ml-2 text-foreground hover:text-primary transition-colors"
+            className="p-2 -ml-2 text-foreground hover:text-primary transition-colors shrink-0"
             aria-label="Open categories menu"
           >
             <Menu className="w-5 h-5" />
           </button>
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 min-w-0">
             <Image
               src="/images/logo.png"
               alt="Crystal Flora"
-              width={40}
-              height={40}
-              className="rounded-full"
+              width={36}
+              height={36}
+              className="rounded-full shrink-0"
             />
             <span
-              className="text-3xl text-olive-green leading-none"
+              className="text-2xl sm:text-3xl text-olive-green leading-none whitespace-nowrap"
               style={{ fontFamily: 'var(--font-allura), cursive', fontWeight: 400 }}
             >
               Crystal Flora
@@ -62,69 +71,61 @@ export function Navbar() {
         </div>
 
         {/* Search and Cart */}
-        <div className="flex items-center gap-3">
-          {/* Expandable Search */}
-          <div className="relative flex items-center">
-            <div
-              className={`flex items-center overflow-hidden transition-all duration-300 ease-out ${
-                isSearchOpen ? "w-48 md:w-64" : "w-0"
-              }`}
-            >
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                if (e.key === 'Enter' && searchQuery.trim()) {
-                  router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`)
-                  setIsSearchOpen(false)
-                  setSearchQuery("")
-                }
-                }}
-                className="w-full h-9 pl-3 pr-8 text-sm bg-background border border-border rounded-full focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
-              {isSearchOpen && (
-                <button
-                  onClick={() => {
-                  if (isSearchOpen && searchQuery.trim()) {
-                    router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`)
-                    setIsSearchOpen(false)
-                    setSearchQuery("")
-                  } 
-                  else {
-                    setIsSearchOpen(!isSearchOpen)
-                  }
-                  }}
-                  className="p-2 text-foreground hover:text-primary transition-colors"
-                  aria-label="Search"
-                  >
-                  <Search className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-            <button
-              onClick={() => setIsSearchOpen(!isSearchOpen)}
-              className="p-2 text-foreground hover:text-primary transition-colors"
-              aria-label="Search"
-            >
-              <Search className="w-5 h-5" />
-            </button>
-          </div>
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen((prev) => !prev)}
+            className="p-2 text-foreground hover:text-primary transition-colors"
+            aria-label={isSearchOpen ? "Close search" : "Open search"}
+          >
+            {isSearchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
+          </button>
 
           {/* Cart */}
-          <button 
+          <button
+            type="button"
             onClick={() => router.push('/cart')}
-            className="relative p-2 text-foreground hover:text-primary transition-colors">
+            className="relative p-2 text-foreground hover:text-primary transition-colors"
+            aria-label="Open cart"
+          >
             <ShoppingBag className="w-5 h-5" />
             {cartCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-5 h-5 flex items-center justify-center text-[10px] font-semibold text-primary-foreground bg-primary rounded-full">
-              {cartCount}
-            </span>
+              <span className="absolute -top-0.5 -right-0.5 w-5 h-5 flex items-center justify-center text-[10px] font-semibold text-primary-foreground bg-primary rounded-full">
+                {cartCount}
+              </span>
             )}
           </button>
         </div>
       </div>
+
+      {/* Expandable Full-Width Search Bar (clean on mobile & desktop) */}
+      {isSearchOpen && (
+        <form
+          onSubmit={handleSearchSubmit}
+          className="px-4 pb-3 pt-1 border-t border-border/50 bg-secondary/95"
+        >
+          <div className="relative max-w-xl mx-auto flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search bouquets, bracelets, clips..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-10 pl-10 pr-4 text-sm bg-background border border-border rounded-full focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={!searchQuery.trim()}
+              className="h-10 px-4 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 shrink-0"
+            >
+              Search
+            </button>
+          </div>
+        </form>
+      )}
     </header>
 
     {/* Category Sidebar Drawer */}
