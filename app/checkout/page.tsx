@@ -96,7 +96,7 @@ export default function CheckoutPage() {
         const data = await res.json()
         if (cancelled) return
         setShipping(data)
-        if (data.city && !formData.city.trim()) {
+        if (data.city) {
           setFormData((prev) => ({ ...prev, city: data.city }))
         }
       } catch {
