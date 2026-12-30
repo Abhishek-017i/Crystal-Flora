@@ -37,7 +37,7 @@ const handleRemoveItem = (id: string) => {
 const isEmpty = items.length === 0
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-28">
       {/* Header */}
       <div className="sticky top-0 z-10 bg-card border-b border-border">
         <div className="flex items-center justify-between p-4">
@@ -74,7 +74,7 @@ const isEmpty = items.length === 0
           </div>
 
           {/* Order Summary */}
-          <div className="fixed bottom-24 left-0 right-0 px-4 pb-4 bg-background">
+          <div className="px-4 pb-6">
             <OrderSummary subtotal={cartTotal()} total={cartTotal()} />
 
             <button 
