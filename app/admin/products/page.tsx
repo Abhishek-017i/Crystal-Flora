@@ -13,11 +13,21 @@ import {
   X,
   Package,
   Upload,
+  Star,
+  MessageSquare,
 } from 'lucide-react'
 
 interface Category {
   id: string
   name: string
+}
+
+interface ProductReview {
+  id: string
+  rating: number
+  text: string
+  createdAt: string
+  user?: { name?: string | null } | null
 }
 
 interface Product {
@@ -37,6 +47,7 @@ interface Product {
   volumetricWeightGrams?: number | null
   images: string[]
   category?: Category
+  reviews?: ProductReview[]
 }
 
 export default function AdminProductsPage() {
@@ -56,6 +67,7 @@ export default function AdminProductsPage() {
   const [newCategoryName, setNewCategoryName] = useState('')
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false)
   const [creatingCategory, setCreatingCategory] = useState(false)
+  const [reviewsModalProduct, setReviewsModalProduct] = useState<Product | null>(null)
 
   // Form Data
   const [formData, setFormData] = useState({
@@ -348,7 +360,7 @@ export default function AdminProductsPage() {
         <div>
           <h1 className="text-3xl font-bold text-foreground">Product Catalog</h1>
           <p className="text-muted-foreground mt-1">
-            Manage inventory, pricing, sellers, and categories with ACID safety
+            Manage inventory, pricing, dimensions, categories, and customer reviews
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -375,7 +387,7 @@ export default function AdminProductsPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <input
             type="text"
-            placeholder="Search by product name, category, seller..."
+            placeholder="Search by product name or category..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-4 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -427,6 +439,8 @@ export default function AdminProductsPage() {
                   <th className="px-6 py-4">Dimensions / Wt</th>
                   <th className="px-6 py-4">Price</th>
                   <th className="px-6 py-4">Stock</th>
+                  <th className="px-6 py-4">Rating</th>
+                  <th className="px-6 py-4">Reviews</th>
                   <th className="px-6 py-4">Status</th>
                   <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
@@ -434,7 +448,7 @@ export default function AdminProductsPage() {
               <tbody className="divide-y divide-border">
                 {filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={9} className="px-6 py-12 text-center text-muted-foreground">
                       No products found.
                     </td>
                   </tr>
@@ -486,6 +500,37 @@ export default function AdminProductsPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
+                        {(() => {
+                          const revs = product.reviews ?? []
+                          if (revs.length === 0) {
+                            return <span className="text-xs text-muted-foreground">No ratings</span>
+                          }
+                          const avg = revs.reduce((s, r) => s + r.rating, 0) / revs.length
+                          return (
+                            <div className="inline-flex items-center gap-1 whitespace-nowrap">
+                              <Star className="w-3.5 h-3.5 text-amber-400" fill="currentColor" />
+                              <span className="font-semibold text-foreground">{avg.toFixed(1)}</span>
+                              <span className="text-xs text-muted-foreground">/ 5</span>
+                            </div>
+                          )
+                        })()}
+                      </td>
+                      <td className="px-6 py-4">
+                        {(() => {
+                          const count = (product.reviews ?? []).length
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setReviewsModalProduct(product)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-background hover:bg-muted text-xs font-medium text-foreground transition-colors whitespace-nowrap"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5 text-primary" />
+                              {count} {count === 1 ? 'Review' : 'Reviews'}
+                            </button>
+                          )
+                        })()}
+                      </td>
+                      <td className="px-6 py-4">
                         {product.isInStock ? (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                             In Stock
@@ -508,7 +553,7 @@ export default function AdminProductsPage() {
                           <button
                             onClick={() => handleDeleteProduct(product)}
                             className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                            title="Delete Product (FK Protected)"
+                            title="Delete Product"
                           >
                             <Trash2 size={16} />
                           </button>
@@ -793,6 +838,88 @@ export default function AdminProductsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Product Reviews Modal */}
+      {reviewsModalProduct && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-card border border-border rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-foreground truncate">
+                  {reviewsModalProduct.name}
+                </h2>
+                {(() => {
+                  const revs = reviewsModalProduct.reviews ?? []
+                  if (revs.length === 0) {
+                    return <p className="text-xs text-muted-foreground">No reviews yet</p>
+                  }
+                  const avg = revs.reduce((s, r) => s + r.rating, 0) / revs.length
+                  return (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                      <Star className="w-3.5 h-3.5 text-amber-400" fill="currentColor" />
+                      <span className="font-semibold text-foreground">{avg.toFixed(1)}</span>
+                      <span>out of 5 ({revs.length} {revs.length === 1 ? 'review' : 'reviews'})</span>
+                    </p>
+                  )
+                })()}
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewsModalProduct(null)}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                aria-label="Close reviews"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-3">
+              {(reviewsModalProduct.reviews ?? []).length === 0 ? (
+                <div className="text-center py-10 text-muted-foreground text-sm">
+                  No customer reviews for this product yet.
+                </div>
+              ) : (
+                (reviewsModalProduct.reviews ?? []).map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="rounded-xl border border-border bg-background p-4 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">
+                          {rev.user?.name || 'Customer'}
+                        </p>
+                        <div className="flex items-center gap-0.5 mt-0.5">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={`w-3.5 h-3.5 ${
+                                star <= rev.rating ? 'text-amber-400' : 'text-amber-200'
+                              }`}
+                              fill={star <= rev.rating ? 'currentColor' : 'none'}
+                            />
+                          ))}
+                          <span className="text-xs text-muted-foreground ml-1.5">
+                            {rev.rating}.0 / 5
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[11px] text-muted-foreground shrink-0">
+                        {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{rev.text}</p>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

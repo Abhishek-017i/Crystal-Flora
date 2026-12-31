@@ -17,6 +17,16 @@ export async function GET(request: Request) {
     const products = await prisma.product.findMany({
       include: {
         category: { select: { id: true, name: true } },
+        reviews: {
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            rating: true,
+            text: true,
+            createdAt: true,
+            user: { select: { name: true } },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     })
